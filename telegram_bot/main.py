@@ -1,6 +1,7 @@
 import logging
 
 from telegram import Update
+from telegram.request import HTTPXRequest
 from telegram.ext import (
     Application,
     CallbackQueryHandler,
@@ -12,7 +13,7 @@ from telegram.ext import (
 
 import src.states as st
 
-from src.config import TB_TOKEN
+from src.config import TB_TOKEN, PROXY
 import src.handlers as hnd
 
 
@@ -34,7 +35,26 @@ logger = logging.getLogger(__name__)
 def main() -> None:
     assert TB_TOKEN is not None
 
-    application = Application.builder().token(TB_TOKEN).build()
+    application = None
+    if PROXY is not None:
+        request = HTTPXRequest(
+            proxy=PROXY,
+            connect_timeout=15.0,
+            read_timeout=30.0,
+            connection_pool_size=16,   # Увеличить пул соединений
+            pool_timeout=None,         # Отключить тайм-аут пула, ждать освобождения слота
+        )
+
+        application = (
+            Application.builder()
+            .token(TB_TOKEN)
+            .request(request)              # все запросы (send_message и т.д.) через прокси
+            .get_updates_request(request)  # getUpdates тоже через прокси
+            .build()
+        )
+    else:
+        application = Application.builder().token(TB_TOKEN).build()
+
 
     start_handler = CommandHandler('start', hnd.start)
 
