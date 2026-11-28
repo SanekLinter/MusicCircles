@@ -88,3 +88,40 @@ jobs:
       - name: Run E2E Tests
         run: |
           docker compose run --rm telegram_bot pytest tests/e2e -v --asyncio-mode=auto
+  publish:
+    needs: [build, unit-tests, integration-tests, e2e-tests]
+    if: github.ref == 'refs/heads/main' || github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        include:
+          - service: audio_receiver
+            image: audio-receiver
+          - service: media_processor
+            image: media-processor
+          - service: database
+            image: database
+          - service: telegram_bot
+            image: telegram-bot
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push ${{ matrix.service }}
+        uses: docker/build-push-action@v6
+        with:
+          context: ./${{ matrix.service }}
+          file: ./${{ matrix.service }}/Dockerfile
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository }}/${{ matrix.image }}:latest
+            ghcr.io/${{ github.repository }}/${{ matrix.image }}:${{ github.sha }}

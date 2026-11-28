@@ -1,7 +1,7 @@
 services:
   audio_receiver:
     build: ./audio_receiver
-    image: python-audio-reveiver-api
+    image: python-audio-reсeiver-api
     container_name: receiver-api
     ports:
       - "9000:9000"
