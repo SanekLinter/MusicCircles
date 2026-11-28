@@ -88,6 +88,7 @@ jobs:
       - name: Run E2E Tests
         run: |
           docker compose run --rm telegram_bot pytest tests/e2e -v --asyncio-mode=auto
+
   publish:
     needs: [build, unit-tests, integration-tests, e2e-tests]
     if: github.ref == 'refs/heads/main' || github.base_ref == 'main'
@@ -123,5 +124,5 @@ jobs:
           file: ./${{ matrix.service }}/Dockerfile
           push: true
           tags: |
-            ghcr.io/${{ github.repository }}/${{ matrix.image }}:latest
-            ghcr.io/${{ github.repository }}/${{ matrix.image }}:${{ github.sha }}
+            ghcr.io/${{ toLower(github.repository) }}/${{ matrix.image }}:latest
+            ghcr.io/${{ toLower(github.repository) }}/${{ matrix.image }}:${{ github.sha }}
