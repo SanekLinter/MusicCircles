@@ -1,0 +1,90 @@
+name: MusicCircles CI Suite
+
+on:
+  push:
+    branches: [ main, 'feature/*' ]
+  pull_request:
+    branches: [ main, 'feature/*' ]
+
+env:
+  TB_TOKEN: ${{ secrets.TB_TOKEN }}
+  YANDEX_MUSIC_API_TOKEN: ${{ secrets.YANDEX_MUSIC_API_TOKEN }}
+  DOWNLOAD_FOLDER: "downloads"
+  AUDIO_RECEIVER_API_URL: "http://audio_receiver:9000"
+  MEDIA_PROCESSOR_API_URL: "http://media_processor:8000"
+  DATABASE_API_URL: "http://database:8001"
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create empty .env for validation
+        run: touch .env
+      - name: Build Docker images
+        run: docker compose build
+
+  unit-tests:
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service: [database, audio_receiver, media_processor, telegram_bot]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create dummy .env
+        run: |
+          echo "TB_TOKEN=dummy" > .env
+          echo "YANDEX_MUSIC_API_TOKEN=dummy" >> .env
+          echo "DOWNLOAD_FOLDER=downloads" >> .env
+          echo "AUDIO_RECEIVER_API_URL=http://localhost" >> .env
+          echo "MEDIA_PROCESSOR_API_URL=http://localhost" >> .env
+          echo "DATABASE_API_URL=http://localhost" >> .env
+      - name: Run Unit Tests
+        run: |
+          docker compose run --rm \
+            -e DATABASE_PATH=":memory:" \
+            ${{ matrix.service }} pytest tests/unit -v
+
+  integration-tests:
+    needs: unit-tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create .env
+        run: |
+          echo "TB_TOKEN=${{ env.TB_TOKEN }}" > .env
+          echo "YANDEX_MUSIC_API_TOKEN=${{ env.YANDEX_MUSIC_API_TOKEN }}" >> .env
+          echo "DOWNLOAD_FOLDER=${{ env.DOWNLOAD_FOLDER }}" >> .env
+          echo "AUDIO_RECEIVER_API_URL=${{ env.AUDIO_RECEIVER_API_URL }}" >> .env
+          echo "MEDIA_PROCESSOR_API_URL=${{ env.MEDIA_PROCESSOR_API_URL }}" >> .env
+          echo "DATABASE_API_URL=${{ env.DATABASE_API_URL }}" >> .env
+      - name: Start Infrastructure
+        run: |
+          docker compose up -d database audio_receiver media_processor
+          sleep 15
+      - name: Run Integration Tests
+        run: |
+          docker compose run --rm telegram_bot pytest tests/integration -v --asyncio-mode=auto
+
+  e2e-tests:
+    needs: integration-tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create .env
+        run: |
+          echo "TB_TOKEN=${{ env.TB_TOKEN }}" > .env
+          echo "YANDEX_MUSIC_API_TOKEN=${{ env.YANDEX_MUSIC_API_TOKEN }}" >> .env
+          echo "DOWNLOAD_FOLDER=${{ env.DOWNLOAD_FOLDER }}" >> .env
+          echo "AUDIO_RECEIVER_API_URL=${{ env.AUDIO_RECEIVER_API_URL }}" >> .env
+          echo "MEDIA_PROCESSOR_API_URL=${{ env.MEDIA_PROCESSOR_API_URL }}" >> .env
+          echo "DATABASE_API_URL=${{ env.DATABASE_API_URL }}" >> .env
+      - name: Start Infrastructure
+        run: |
+          docker compose up -d database audio_receiver media_processor
+          sleep 15
+      - name: Run E2E Tests
+        run: |
+          docker compose run --rm telegram_bot pytest tests/e2e -v --asyncio-mode=auto
