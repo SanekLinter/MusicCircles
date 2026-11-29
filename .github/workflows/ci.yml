@@ -117,6 +117,10 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Lowercase repository for GHCR
+        id: repo
+        run: echo "name=$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
+
       - name: Build and push ${{ matrix.service }}
         uses: docker/build-push-action@v6
         with:
@@ -124,5 +128,5 @@ jobs:
           file: ./${{ matrix.service }}/Dockerfile
           push: true
           tags: |
-            ghcr.io/${{ toLower(github.repository) }}/${{ matrix.image }}:latest
-            ghcr.io/${{ toLower(github.repository) }}/${{ matrix.image }}:${{ github.sha }}
+            ghcr.io/${{ steps.repo.outputs.name }}/${{ matrix.image }}:latest
+            ghcr.io/${{ steps.repo.outputs.name }}/${{ matrix.image }}:${{ github.sha }}
