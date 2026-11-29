@@ -26,7 +26,6 @@ jobs:
         run: docker compose build
 
   unit-tests:
-    if: false # temporary
     needs: build
     runs-on: ubuntu-latest
     strategy:
@@ -49,7 +48,6 @@ jobs:
             ${{ matrix.service }} pytest tests/unit -v
 
   integration-tests:
-    if: false # temporary
     needs: unit-tests
     runs-on: ubuntu-latest
     steps:
@@ -71,7 +69,6 @@ jobs:
           docker compose run --rm telegram_bot pytest tests/integration -v --asyncio-mode=auto
 
   e2e-tests:
-    if: false # temporary
     needs: integration-tests
     runs-on: ubuntu-latest
     steps:
@@ -93,9 +90,8 @@ jobs:
           docker compose run --rm telegram_bot pytest tests/e2e -v --asyncio-mode=auto
 
   publish:
-    #needs: [build, unit-tests, integration-tests, e2e-tests]
-    needs: [build]
-    if: github.ref == 'refs/heads/main' || github.base_ref == 'main'
+    needs: [build, unit-tests, integration-tests, e2e-tests]
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
