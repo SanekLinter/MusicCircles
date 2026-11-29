@@ -191,7 +191,7 @@ async def trim_audio(
             files = {'file': file}
             data = {'start': str(start), 'end': str(end)}
 
-            async with httpx.AsyncClient() as client:
+            async with httpx.AsyncClient(timeout=httpx.Timeout(30.0)) as client:
                 response = await client.post(url, files=files, data=data)
                 response.raise_for_status()
 
