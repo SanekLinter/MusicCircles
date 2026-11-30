@@ -165,6 +165,7 @@ jobs:
           port: ${{ secrets.SSH_PORT }}
           script: |
             set -e
+            cd musiccircles
             echo "=== Проверка доступности сервисов ==="
             for i in $(seq 1 30); do
               if curl -sf http://localhost:9000/docs > /dev/null \
