@@ -25,7 +25,7 @@ run_pytest_in_service() {
     local TEST_PATH=${2:-tests/} 
     
     echo_info "Running tests for $SERVICE in $TEST_PATH..."
-    docker compose run --rm "$SERVICE" pytest "$TEST_PATH" -v
+    docker compose run --rm --no-deps "$SERVICE" pytest "$TEST_PATH" -v
     check_command "$SERVICE tests ($TEST_PATH)"
 }
 

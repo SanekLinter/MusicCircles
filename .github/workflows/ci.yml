@@ -43,7 +43,7 @@ jobs:
           echo "DATABASE_API_URL=http://localhost" >> .env
       - name: Run Unit Tests
         run: |
-          docker compose run --rm \
+          docker compose run --rm --no-deps \
             -e DATABASE_PATH=":memory:" \
             ${{ matrix.service }} pytest tests/unit -v
 
@@ -150,3 +150,31 @@ jobs:
             docker compose pull
             docker compose up -d --remove-orphans
             docker image prune -f
+            
+  smoke-test:
+    needs: deploy
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check services availability
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: ${{ secrets.SSH_PORT }}
+          script: |
+            set -e
+            echo "=== Проверка доступности сервисов ==="
+            for i in $(seq 1 30); do
+              if curl -sf http://localhost:9000/docs > /dev/null \
+                 && curl -sf http://localhost:8000/docs > /dev/null \
+                 && curl -sf http://localhost:8001/health > /dev/null \
+                 && docker compose logs telegram_bot | grep -q "Application started"; then
+                echo "OK: все сервисы отвечают"
+                exit 0
+              fi
+              sleep 2
+            done
+            echo "FAIL: сервисы не отвечают"
+            exit 1
