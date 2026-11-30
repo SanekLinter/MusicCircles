@@ -36,7 +36,7 @@ async def start(
     logger.info(f'{user.id} started bot')
 
     await update.message.reply_text(
-        'Привет, я бот, который создает музыкальные кружочки.\n'
+        'Привет! Я бот, который создает музыкальные кружочки.\n'
         'Напиши мне название песни.'
     )
 
