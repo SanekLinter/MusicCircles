@@ -169,7 +169,8 @@ jobs:
             for i in $(seq 1 30); do
               if curl -sf http://localhost:9000/docs > /dev/null \
                  && curl -sf http://localhost:8000/docs > /dev/null \
-                 && curl -sf http://localhost:8001/health > /dev/null; then
+                 && curl -sf http://localhost:8001/health > /dev/null \
+                 && docker compose logs telegram_bot | grep -q "Application started"; then
                 echo "OK: все сервисы отвечают"
                 exit 0
               fi
