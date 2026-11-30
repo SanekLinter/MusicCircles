@@ -3,6 +3,7 @@ services:
     build: ./audio_receiver
     image: python-audio-receiver-api
     container_name: receiver-api
+    restart: unless-stopped
     ports:
       - "9000:9000"
     healthcheck:
@@ -18,6 +19,7 @@ services:
     build: ./media_processor
     image: python-media-processor-api
     container_name: processor-api
+    restart: unless-stopped
     ports:
       - "8000:8000"
     healthcheck:
@@ -33,6 +35,7 @@ services:
     build: ./database
     image: python-database-service
     container_name: database-service
+    restart: unless-stopped
     ports:
       - "8001:8001"
     volumes:
