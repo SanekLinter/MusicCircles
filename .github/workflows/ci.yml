@@ -43,7 +43,7 @@ jobs:
           echo "DATABASE_API_URL=http://localhost" >> .env
       - name: Run Unit Tests
         run: |
-          docker compose run --rm \
+          docker compose run --rm --no-deps \
             -e DATABASE_PATH=":memory:" \
             ${{ matrix.service }} pytest tests/unit -v
 
